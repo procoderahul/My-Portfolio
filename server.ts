@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, {type Request, type Response} from 'express';
+import http from 'http';
 import nodemailer from 'nodemailer';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -114,6 +115,7 @@ function buildContactEmailHtml(payload: {
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.set('trust proxy', 1);
   app.use(express.json({limit: '16kb'}));
 
@@ -278,13 +280,17 @@ async function startServer() {
   } else {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
-      server: {middlewareMode: true},
+      server: {
+        middlewareMode: true,
+        hmr: {server: httpServer},
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }
